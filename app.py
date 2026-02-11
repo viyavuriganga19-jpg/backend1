@@ -56,7 +56,7 @@ class PatchEncoder(Layer):
 
 app = FastAPI(title="SkinAI Backend")
 
-# ✅ CORS FIX (LOCAL + NETLIFY + RENDER SAFE)
+# ---------------- CORS ---------------- #
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -70,6 +70,21 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ---------------- HEALTH CHECK ---------------- #
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "message": "Backend awake and healthy 🚀"
+    }
+
+@app.get("/")
+def root():
+    return {
+        "message": "SkinAI Backend running"
+    }
 
 # ---------------- MODEL LOADING ---------------- #
 
@@ -94,12 +109,7 @@ except Exception as e:
 # Must match frontend disease IDs
 CLASS_NAMES = ["akiec", "bcc", "bkl", "df", "mel", "nv", "vasc"]
 
-# ---------------- ROUTES ---------------- #
-
-@app.get("/")
-def root():
-    return {"status": "SkinAI Backend running on Render 🚀"}
-
+# ---------------- PREDICTION ROUTE ---------------- #
 
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
@@ -111,6 +121,7 @@ async def predict(file: UploadFile = File(...)):
 
     try:
         contents = await file.read()
+
         image = Image.open(io.BytesIO(contents)).convert("RGB")
         image = image.resize((224, 224))
 
